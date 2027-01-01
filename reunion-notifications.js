@@ -1,54 +1,64 @@
 (() => {
-  'use strict';
-  const enable=document.getElementById('push-enable'), disable=document.getElementById('push-disable'), status=document.getElementById('push-status'), install=document.getElementById('ios-install');
-  const key='dem-dolls-2027-push-consent';
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-  let sdk=null,loading=false;
-  const readConsent=()=>{try{return localStorage.getItem(key)==='yes'}catch{return false}};
-  const saveConsent=(yes)=>{try{if(yes)localStorage.setItem(key,'yes');else localStorage.removeItem(key)}catch{}};
-  const setStatus=(text)=>{status.textContent=text};
-  if(ios&&!standalone){install.hidden=false;enable.hidden=true;setStatus('Add the reunion website to your Home Screen first.');return;}
-  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){enable.hidden=true;setStatus('This browser does not support website notifications. You can still check this page for updates.');return;}
-  const render=()=>{
-    if(!sdk)return;
-    const opted=sdk.User.PushSubscription.optedIn===true;
-    const id=sdk.User.PushSubscription.id;
-    if(opted&&id){enable.hidden=true;disable.hidden=false;setStatus('Notifications are enabled on this device.');saveConsent(true)}
-    else {enable.hidden=false;enable.disabled=false;disable.hidden=true;enable.textContent='Allow notifications';
-      setStatus(Notification.permission==='denied'?'Notifications are blocked. You can allow them in your browser or device settings.':'Tap Allow notifications to choose whether to receive reunion updates.');}
-  };
-  const fail=()=>{loading=false;enable.disabled=false;enable.textContent='Try again';setStatus('Notifications could not load. Please try again later. The website itself still works.');};
-  function begin(){
-    if(loading||sdk)return;
-    loading=true;enable.disabled=true;setStatus('Getting notifications ready…');
-    window.OneSignalDeferred=window.OneSignalDeferred||[];
-    window.OneSignalDeferred.push(async function(OneSignal){
-      try{
-        await OneSignal.init({appId:'6e3e582a-aed0-485a-84fa-790d7926c123',
-          serviceWorkerPath:'dem-dolls-2027/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/dem-dolls-2027/'},
-          promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}},
-          notifyButton:{enable:false},welcomeNotification:{disable:true},autoResubscribe:false,
-          notificationClickHandlerMatch:'exact',notificationClickHandlerAction:'navigate'});
-        if(!OneSignal.Notifications.isPushSupported()){loading=false;enable.hidden=true;setStatus('Notifications are not supported in this browser. You can still visit the reunion website.');return;}
-        sdk=OneSignal;loading=false;
-        OneSignal.Notifications.setDefaultUrl('https://ameshia.github.io/dem-dolls-2027/#updates');
-        OneSignal.Notifications.setDefaultTitle('Dem Dolls 2027');
-        OneSignal.User.PushSubscription.addEventListener('change',render);
-        OneSignal.Notifications.addEventListener('permissionChange',render);
-        render();
-      }catch(err){console.warn('Reunion notification setup error',err);sdk=null;fail()}
-    });
-    const tag=document.createElement('script');tag.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';tag.async=true;tag.onerror=fail;document.head.appendChild(tag);
-  }
-  enable.addEventListener('click',async()=>{
-    if(!sdk){saveConsent(true);begin();return}
-    try{enable.disabled=true;
-      if(Notification.permission==='granted'){await sdk.User.PushSubscription.optIn()}
-      else if(Notification.permission==='default'){await sdk.Notifications.requestPermission()}
-      render();
-    }catch(err){console.warn('Reunion notification permission error',err);enable.disabled=false;setStatus('Unable to enable notifications. Please check your browser settings and try again.')}
-  });
-  disable.addEventListener('click',async()=>{if(!sdk)return;try{await sdk.User.PushSubscription.optOut();saveConsent(false);render();setStatus('Notifications are turned off on this device.')}catch(err){setStatus('Unable to turn notifications off. You can also turn them off in your browser settings.')}})
-  if(readConsent())begin();
+'use strict';
+const enable=document.getElementById('push-enable'),disable=document.getElementById('push-disable'),status=document.getElementById('push-status'),install=document.getElementById('ios-install');
+const key='dem-dolls-2027-push-consent',ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let sdk=null,loading=false,doing=false,wantsSubscription=false;
+const say=t=>status.textContent=t;
+const save=yes=>{try{yes?localStorage.setItem(key,'yes'):localStorage.removeItem(key)}catch{}};
+const saved=()=>{try{return localStorage.getItem(key)==='yes'}catch{return false}};
+if(ios&&!standalone){install.hidden=false;enable.hidden=true;say('Add the reunion website to your Home Screen first.');return}
+if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)){enable.hidden=true;say('This browser does not support website notifications. Check the website for updates.');return}
+function subscribed(){return sdk&&sdk.User.PushSubscription.optedIn===true&&!!sdk.User.PushSubscription.id}
+function render(){
+ if(subscribed()){doing=false;enable.hidden=true;disable.hidden=false;say('Notifications are enabled on this device.');save(true);return}
+ if(doing||loading)return;
+ enable.hidden=false;enable.disabled=false;disable.hidden=true;
+ if(Notification.permission==='denied'){enable.textContent='Check permission';say(ios?'Notifications are blocked. Open iPhone Settings → Notifications → Dem Dolls and allow notifications, then reopen the app.':'Notifications are blocked in this browser. Check the site notification settings.')}
+ else if(Notification.permission==='granted'){enable.textContent='Finish enabling notifications';say('Permission is allowed. Tap Finish to connect this device for reunion updates.')}
+ else{enable.textContent='Enable notifications';say('Tap Enable notifications, then choose Allow in the device permission prompt.')}
+}
+function timeout(p,ms){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('timeout')),ms)})]).finally(()=>clearTimeout(t))}
+async function subscribe(){
+ if(!sdk||doing)return;
+ doing=true;enable.disabled=true;say('Connecting your device to reunion notifications…');
+ try{await timeout(Promise.resolve(sdk.User.PushSubscription.optIn()),15000);
+ if(!subscribed()){say('Permission is allowed. Waiting for the device registration to finish…');await timeout(new Promise(resolve=>{
+ const listener=()=>{if(subscribed())resolve()};sdk.User.PushSubscription.addEventListener('change',listener);if(subscribed())resolve();
+ }),12000)}}
+ catch(err){console.warn('Reunion subscription',err)}
+ finally{doing=false;enable.disabled=false;render();if(!subscribed())say('Your permission is allowed, but registration is not confirmed. Tap Finish to retry.')}
+}
+function begin(){
+ if(sdk){if(wantsSubscription)subscribe();return}
+ if(loading)return;
+ loading=true;enable.disabled=true;say('Permission allowed. Connecting to reunion notifications…');
+ const fail=()=>{loading=false;enable.disabled=false;enable.textContent='Try again';say('The notification service could not connect. Try again in a moment.');};
+ window.OneSignalDeferred=window.OneSignalDeferred||[];
+ window.OneSignalDeferred.push(async OneSignal=>{
+ try{await timeout(OneSignal.init({appId:'6e3e582a-aed0-485a-84fa-790d7926c123',serviceWorkerPath:'dem-dolls-2027/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/dem-dolls-2027/'},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}},notifyButton:{enable:false},welcomeNotification:{disable:true},autoResubscribe:false,notificationClickHandlerMatch:'exact',notificationClickHandlerAction:'navigate'}),15000);
+ if(!OneSignal.Notifications.isPushSupported()){loading=false;enable.hidden=true;say('Notifications are not supported in this browser.');return}
+ sdk=OneSignal;loading=false;
+ sdk.Notifications.setDefaultUrl('https://ameshia.github.io/dem-dolls-2027/#updates');sdk.Notifications.setDefaultTitle('Dem Dolls 2027');
+ sdk.User.PushSubscription.addEventListener('change',render);sdk.Notifications.addEventListener('permissionChange',render);render();
+ if(wantsSubscription&&!subscribed())subscribe();
+ }catch(err){console.warn('Reunion notification setup',err);fail()}
+ });
+ const tag=document.createElement('script');tag.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';tag.async=true;tag.onerror=fail;document.head.appendChild(tag);
+}
+enable.addEventListener('click',async()=>{
+ if(doing||loading)return;
+ if(Notification.permission==='denied'){render();return}
+ if(Notification.permission==='default'){
+  doing=true;enable.disabled=true;say('Waiting for your device’s notification permission…');
+  try{
+   // Direct call from the tap preserves iOS transient user activation.
+   const permission=await timeout(Notification.requestPermission(),15000);
+   doing=false;enable.disabled=false;
+   if(permission!=='granted'){save(false);render();if(permission==='default')say('No permission was granted. Tap Enable again and choose Allow when prompted.');return}
+  }catch(err){doing=false;enable.disabled=false;render();say('No permission prompt opened. Check your device notification settings, reopen this app, and try again.');return}
+ }
+ wantsSubscription=true;save(true);begin();
+});
+disable.addEventListener('click',async()=>{if(!sdk)return;try{await timeout(Promise.resolve(sdk.User.PushSubscription.optOut()),12000);wantsSubscription=false;save(false);render();say('Notifications are turned off on this device.')}catch{say('Unable to turn notifications off. Use your device or browser notification settings.')}});
+if(saved()&&Notification.permission==='granted')begin();else render();
 })();
