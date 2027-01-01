@@ -16,7 +16,19 @@
 /* Landscape hero artwork: preserve image proportions and use more horizontal space. */
 @media(min-width:721px){.hero{max-width:1440px;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:clamp(22px,3.2vw,46px)}.hero h1{font-size:clamp(2.6rem,6.3vw,5.8rem)}}
 .hero .art{width:100%;height:auto;aspect-ratio:auto;object-fit:contain;max-width:none}
+
+.push-card{margin-top:24px;border:1px solid var(--line);border-radius:8px;padding:24px;background:var(--white)}
+.push-card h3{color:var(--forest2)}.push-card p{color:var(--muted);font-size:.98rem;margin-top:8px}
+.push-card .btn{font:inherit;font-weight:750;border:0;cursor:pointer;margin:16px 0 0}
+.push-card .btn:disabled{opacity:.55;cursor:wait}.push-card .btn:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.push-card [hidden]{display:none!important}.push-card .hint{font-size:.88rem}.push-card .quiet{margin-left:12px;font:inherit;color:var(--forest2);background:none;border:0;text-decoration:underline;cursor:pointer}
+
 </style>
+<meta name="theme-color" content="#293e2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
 </head>
 <body>
 <div class="draft">Reunion concept • Details to be confirmed</div>
@@ -28,6 +40,11 @@
 <section id="roots" class="section story"><div class="shell"><div><p class="eyebrow">Our shared history</p><h2>One journey.<br>Many generations.</h2><div class="route"><span>Arkansas</span><i></i><span>Chicago</span></div></div><div><p>Our family's journey from Arkansas to Chicago reflects a commitment to building a better life for the next generation. This reunion is a chance to honor those who came before us and pass our stories on to those who come after us.</p><p>We're creating space for family history, our motto and our family shield, with more to come as these traditions take shape.</p></div></div></section>
 <section id="reunion" class="section shell"><p class="eyebrow">The gathering</p><h2>Come together. Make memories.</h2><p class="section-intro">Everyone in the family is welcome. We're planning an outdoor gathering filled with laughter, shared history and time together.</p><div class="reunion-details"><article><p class="label">Date</p><h3>2027 · To be announced</h3><p>Exact date will be shared once confirmed.</p></article><article><p class="label">Location</p><h3>Chicago, Illinois</h3><p>Outdoor venue and directions to come.</p></article><article><p class="label">Family</p><h3>All generations</h3><p>Children, elders and everyone in between.</p></article></div>
 <div class="activities"><div class="activity"><span class="num" aria-hidden="true">01</span><div><h3>Family heritage</h3><p>Stories, roots and our family motto and shield.</p></div></div><div class="activity"><span class="num" aria-hidden="true">02</span><div><h3>Games and laughter</h3><p>Fun activities and decorations for the whole family.</p></div></div><div class="activity"><span class="num" aria-hidden="true">03</span><div><h3>Reunion T-shirts</h3><p>Design, sizes and ordering details to be announced.</p></div></div><div class="activity"><span class="num" aria-hidden="true">04</span><div><h3>Food and fellowship</h3><p>A meal together and plenty of time to catch up.</p></div></div></div></section>
-<section id="updates" class="section shell"><h2>Reunion announcements</h2><p class="section-intro">Official updates will appear here as the plans come together.</p><article class="announce"><h3>The vision: Back to Our Roots</h3><p>Planning is underway for an outdoor 2027 family reunion in Chicago. We're celebrating family, connection and the generations that came before us. More details will follow.</p></article></section>
+<section id="updates" class="section shell"><h2>Reunion announcements</h2><p class="section-intro">Official updates will appear here as the plans come together.</p><article class="announce"><h3>The vision: Back to Our Roots</h3><p>Planning is underway for an outdoor 2027 family reunion in Chicago. We're celebrating family, connection and the generations that came before us. More details will follow.</p></article><div class="push-card" aria-labelledby="push-heading"><h3 id="push-heading">Get reunion notifications</h3><p>Receive a notification on this device when we publish an official family reunion update. No email address needed.</p>
+<p id="ios-install" hidden><strong>On iPhone or iPad:</strong> Open this page in Safari, tap Share, then Add to Home Screen. Open the Dem Dolls icon and enable notifications there.</p>
+<p id="push-status" role="status" aria-live="polite" class="hint">Notifications are optional. Enable them only if you'd like reunion announcements.</p>
+<button type="button" class="btn" id="push-enable">Enable notifications</button><button type="button" class="quiet" id="push-disable" hidden>Turn off notifications</button>
+<p class="hint">Notifications use <a href="https://onesignal.com/privacy_policy" rel="noopener noreferrer" target="_blank">OneSignal</a> to manage your browser's notification subscription. You can opt out anytime.</p><noscript><p>Enable JavaScript to subscribe.</p></noscript></div></section>
 </main><footer class="footer"><strong>DEM DOLLS · 2027</strong><p>Back to Our Roots · Chicago, Illinois</p><p>For the love of family.</p></footer>
+<script src="reunion-notifications.js" defer></script>
 </body></html>
