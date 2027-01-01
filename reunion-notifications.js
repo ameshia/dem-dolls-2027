@@ -25,8 +25,8 @@ async function subscribe(){
  if(!subscribed()){say('Permission is allowed. Waiting for the device registration to finish…');await timeout(new Promise(resolve=>{
  const listener=()=>{if(subscribed())resolve()};sdk.User.PushSubscription.addEventListener('change',listener);if(subscribed())resolve();
  }),12000)}}
- catch(err){console.warn('Reunion subscription',err)}
- finally{doing=false;enable.disabled=false;render();if(!subscribed())say('Your permission is allowed, but registration is not confirmed. Tap Finish to retry.')}
+ catch(err){console.warn('Reunion subscription',err);try{const reg=await navigator.serviceWorker.getRegistration('/dem-dolls-2027/');window.__demDollsWorkerState=reg&&reg.active?'active':reg?'installing':'missing'}catch{window.__demDollsWorkerState='unavailable'}}
+ finally{doing=false;enable.disabled=false;render();if(!subscribed())say(window.__demDollsWorkerState==='missing'?'Permission is allowed, but the notification service has not registered its worker.':window.__demDollsWorkerState==='installing'?'Permission is allowed. Notification service is still starting. Tap Finish to retry.':'Permission is allowed, but the service has not confirmed this device. Tap Finish to retry.')}
 }
 function begin(){
  if(sdk){if(wantsSubscription)subscribe();return}
@@ -35,7 +35,7 @@ function begin(){
  const fail=()=>{loading=false;enable.disabled=false;enable.textContent='Try again';say('The notification service could not connect. Try again in a moment.');};
  window.OneSignalDeferred=window.OneSignalDeferred||[];
  window.OneSignalDeferred.push(async OneSignal=>{
- try{await timeout(OneSignal.init({appId:'6e3e582a-aed0-485a-84fa-790d7926c123',serviceWorkerPath:'dem-dolls-2027/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/dem-dolls-2027/'},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}},notifyButton:{enable:false},welcomeNotification:{disable:true},autoResubscribe:false,notificationClickHandlerMatch:'exact',notificationClickHandlerAction:'navigate'}),15000);
+ try{await timeout(OneSignal.init({appId:'6e3e582a-aed0-485a-84fa-790d7926c123',safari_web_id:'web.onesignal.auto.00e855ed-5f66-45b8-ad03-54b1e142944e',serviceWorkerPath:'/dem-dolls-2027/OneSignalSDKWorker.js',serviceWorkerParam:{scope:'/dem-dolls-2027/'},promptOptions:{slidedown:{prompts:[{type:'push',autoPrompt:false}]}},notifyButton:{enable:false},welcomeNotification:{disable:true},autoResubscribe:false,notificationClickHandlerMatch:'exact',notificationClickHandlerAction:'navigate'}),15000);
  if(!OneSignal.Notifications.isPushSupported()){loading=false;enable.hidden=true;say('Notifications are not supported in this browser.');return}
  sdk=OneSignal;loading=false;
  sdk.Notifications.setDefaultUrl('https://ameshia.github.io/dem-dolls-2027/#updates');sdk.Notifications.setDefaultTitle('Dem Dolls 2027');
